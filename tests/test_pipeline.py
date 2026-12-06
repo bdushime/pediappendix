@@ -125,3 +125,10 @@ def test_api_predict_valid(client):
 def test_api_rejects_invalid_input(client):
     response = client.post("/predict", json={"Body_Temperature": 55, "Nausea": "maybe"})
     assert response.status_code == 422
+
+
+def test_web_form_page_is_served(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "/predict" in response.text          # the form sends its data to the API

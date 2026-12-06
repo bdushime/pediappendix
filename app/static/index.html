@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PediAppendix – Surgery decision support</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#666; --line:#d4d4d4; --bg:#f6f6f4; --card:#fff;
+          --surgery:#9b1c1c; --surgery-bg:#fbeaea; --cons:#1d5f3a; --cons-bg:#e8f4ec; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+         color:var(--ink); background:var(--bg); line-height:1.45; }
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:18px 24px; }
+  header h1 { margin:0; font-size:22px; }
+  header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  header a { color:var(--ink); }
+  main { max-width:1150px; margin:0 auto; padding:20px 24px 40px;
+         display:grid; grid-template-columns:1fr 340px; gap:20px; align-items:start; }
+  @media (max-width:900px) { main { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px 18px; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; }
+  .toolbar span { color:var(--muted); font-size:13px; margin-right:4px; }
+  button { font:inherit; font-size:14px; border:1px solid #999; background:#fff; color:var(--ink);
+           border-radius:6px; padding:7px 12px; cursor:pointer; }
+  button:hover { background:#f0f0f0; }
+  button.primary { background:var(--ink); color:#fff; border-color:var(--ink); padding:10px 18px; font-weight:600; }
+  button.primary:hover { background:#333; }
+  fieldset { border:none; border-top:1px solid var(--line); margin:0; padding:12px 0 4px; }
+  legend { font-weight:600; font-size:15px; padding-right:8px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px 14px; margin-top:6px; }
+  label { display:block; font-size:13px; }
+  label small { color:var(--muted); }
+  input, select { width:100%; font:inherit; font-size:14px; padding:6px 8px; margin-top:3px;
+                  border:1px solid #bbb; border-radius:5px; background:#fff; }
+  input.bad, select.bad { border-color:var(--surgery); background:var(--surgery-bg); }
+  .actions { display:flex; gap:10px; margin-top:16px; align-items:center; }
+  .hint { color:var(--muted); font-size:13px; }
+  #result h2 { margin:0 0 10px; font-size:16px; }
+  .verdict { border-radius:8px; padding:14px; text-align:center; margin-bottom:12px; }
+  .verdict .label { font-size:26px; font-weight:700; letter-spacing:.3px; }
+  .verdict.surgery { background:var(--surgery-bg); color:var(--surgery); border:1px solid var(--surgery); }
+  .verdict.conservative { background:var(--cons-bg); color:var(--cons); border:1px solid var(--cons); }
+  .bar { position:relative; height:14px; background:#e6e6e6; border-radius:7px; margin:8px 0 4px; }
+  .bar .fill { height:100%; border-radius:7px; background:var(--ink); }
+  .bar .mark { position:absolute; top:-4px; width:2px; height:22px; background:var(--surgery); }
+  table { width:100%; border-collapse:collapse; font-size:14px; margin-top:8px; }
+  td { padding:4px 0; border-bottom:1px solid #eee; }
+  td:last-child { text-align:right; font-weight:600; }
+  .note { font-size:12.5px; color:var(--muted); margin-top:10px; }
+  .error { background:var(--surgery-bg); border:1px solid var(--surgery); color:var(--surgery);
+           border-radius:8px; padding:10px 12px; font-size:14px; }
+  .error ul { margin:6px 0 0; padding-left:18px; }
+  .placeholder { color:var(--muted); font-size:14px; }
+  aside { position:sticky; top:16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PediAppendix: surgery decision support</h1>
+  <p>Enter what is known about a child with abdominal pain at admission. Empty fields are allowed:
+     the model fills them with the training median. Model: Logistic Regression ·
+     <a href="/docs">API docs</a> · <a href="/model-info">model info</a> · <a href="/health">health</a></p>
+</header>
+
+<main>
+  <section class="card">
+    <div class="toolbar">
+      <span>Try an example:</span>
+      <button type="button" data-example="surgery">Likely surgery</button>
+      <button type="button" data-example="conservative">Likely conservative</button>
+      <button type="button" data-example="partial">Only a few values</button>
+      <button type="button" data-example="invalid">Invalid input</button>
+      <button type="button" id="clear">Clear form</button>
+    </div>
+    <form id="form" novalidate></form>
+    <div class="actions">
+      <button class="primary" type="submit" form="form" id="submit">Predict</button>
+      <span class="hint" id="status"></span>
+    </div>
+  </section>
+
+  <aside class="card" id="result">
+    <h2>Result</h2>
+    <p class="placeholder">Fill in the form (or click an example) and press <b>Predict</b>.</p>
+  </aside>
+</main>
+
+<script>
+const YN = ["yes", "no"];
+const URINE = ["no", "+", "++", "+++"];
+// [field name, label, kind, unit / options, min, max]  (ranges = the API's own limits)
+const GROUPS = [
+  ["Patient", [
+    ["Age", "Age", "num", "years", 0, 18.99],
+    ["Sex", "Sex", "sel", ["male", "female"]],
+    ["Height", "Height", "num", "cm", 40, 220],
+    ["Weight", "Weight", "num", "kg", 2, 200],
+    ["BMI", "BMI", "num", "", 10, 60],
+    ["Body_Temperature", "Body temperature", "num", "°C", 30, 43],
+  ]],
+  ["Symptoms and examination", [
+    ["Migratory_Pain", "Migratory pain", "sel", YN],
+    ["Lower_Right_Abd_Pain", "Lower right abdominal pain", "sel", YN],
+    ["Contralateral_Rebound_Tenderness", "Contralateral rebound tenderness", "sel", YN],
+    ["Ipsilateral_Rebound_Tenderness", "Ipsilateral rebound tenderness", "sel", YN],
+    ["Coughing_Pain", "Coughing pain", "sel", YN],
+    ["Psoas_Sign", "Psoas sign", "sel", YN],
+    ["Nausea", "Nausea", "sel", YN],
+    ["Loss_of_Appetite", "Loss of appetite", "sel", YN],
+    ["Dysuria", "Dysuria (pain urinating)", "sel", YN],
+    ["Stool", "Stool", "sel", ["normal", "constipation", "diarrhea", "constipation, diarrhea"]],
+    ["Peritonitis", "Peritonitis", "sel", ["no", "local", "generalized"]],
+  ]],
+  ["Clinical scores", [
+    ["Alvarado_Score", "Alvarado score", "num", "0–10", 0, 10, 1],
+    ["Paedriatic_Appendicitis_Score", "Paediatric Appendicitis Score", "num", "0–10", 0, 10, 1],
+  ]],
+  ["Blood tests", [
+    ["WBC_Count", "WBC count", "num", "×10⁹/L", 0, 100],
+    ["Neutrophil_Percentage", "Neutrophils", "num", "%", 0, 100],
+    ["Neutrophilia", "Neutrophilia", "sel", YN],
+    ["CRP", "CRP", "num", "mg/L", 0, 500],
+    ["RBC_Count", "RBC count", "num", "×10¹²/L", 1, 8],
+    ["Hemoglobin", "Hemoglobin", "num", "g/dL", 3, 25],
+    ["RDW", "RDW", "num", "%", 5, 30],
+    ["Thrombocyte_Count", "Platelets", "num", "×10⁹/L", 10, 2000],
+  ]],
+  ["Urine tests", [
+    ["Ketones_in_Urine", "Ketones in urine", "sel", URINE],
+    ["RBC_in_Urine", "RBC in urine", "sel", URINE],
+    ["WBC_in_Urine", "WBC in urine", "sel", URINE],
+  ]],
+  ["Ultrasound", [
+    ["US_Performed", "Ultrasound performed", "sel", YN],
+    ["Appendix_on_US", "Appendix visible on ultrasound", "sel", YN],
+    ["Appendix_Diameter", "Appendix diameter", "num", "mm", 1, 30],
+    ["Free_Fluids", "Free fluids", "sel", YN],
+  ]],
+];
+
+const EXAMPLES = {
+  surgery: {Age: 10.5, Sex: "male", Height: 142, Weight: 35, BMI: 17.4, Body_Temperature: 38.6,
+    Alvarado_Score: 9, Paedriatic_Appendicitis_Score: 8, Appendix_on_US: "yes", Appendix_Diameter: 10.5,
+    Migratory_Pain: "yes", Lower_Right_Abd_Pain: "yes", Contralateral_Rebound_Tenderness: "yes",
+    Coughing_Pain: "yes", Nausea: "yes", Loss_of_Appetite: "yes", WBC_Count: 18.2,
+    Neutrophil_Percentage: 86, Neutrophilia: "yes", CRP: 95, Peritonitis: "local", Free_Fluids: "yes",
+    Stool: "normal", US_Performed: "yes"},
+  conservative: {Age: 8.2, Sex: "female", Height: 128, Weight: 26, BMI: 15.9, Body_Temperature: 37.0,
+    Alvarado_Score: 3, Paedriatic_Appendicitis_Score: 2, Appendix_on_US: "no",
+    Migratory_Pain: "no", Lower_Right_Abd_Pain: "yes", Contralateral_Rebound_Tenderness: "no",
+    Coughing_Pain: "no", Nausea: "no", Loss_of_Appetite: "no", WBC_Count: 7.1,
+    Neutrophil_Percentage: 55, Neutrophilia: "no", CRP: 2, Peritonitis: "no", Free_Fluids: "no",
+    Stool: "constipation", US_Performed: "yes", Ketones_in_Urine: "no"},
+  partial: {Age: 12, CRP: 40, Peritonitis: "local", Body_Temperature: 38.1},
+  invalid: {Age: 25, Body_Temperature: 55},
+};
+
+const LABELS = {};
+const form = document.getElementById("form");
+for (const [title, fields] of GROUPS) {
+  const fs = document.createElement("fieldset");
+  fs.innerHTML = `<legend>${title}</legend>`;
+  const grid = document.createElement("div");
+  grid.className = "grid";
+  for (const [name, label, kind, extra, min, max, step] of fields) {
+    LABELS[name] = label;
+    const unit = kind === "num" && extra ? ` <small>(${extra})</small>` : "";
+    let input;
+    if (kind === "num") {
+      input = `<input type="number" name="${name}" min="${min}" max="${max}" step="${step || "any"}" placeholder="unknown">`;
+    } else {
+      input = `<select name="${name}"><option value="">unknown</option>` +
+              extra.map(o => `<option value="${o}">${o}</option>`).join("") + `</select>`;
+    }
+    grid.insertAdjacentHTML("beforeend", `<label>${label}${unit}${input}</label>`);
+  }
+  fs.appendChild(grid);
+  form.appendChild(fs);
+}
+const NUMERIC = new Set(GROUPS.flatMap(g => g[1]).filter(f => f[2] === "num").map(f => f[0]));
+
+function clearMarks() { form.querySelectorAll(".bad").forEach(el => el.classList.remove("bad")); }
+
+function fill(values) {
+  form.reset(); clearMarks();
+  for (const [k, v] of Object.entries(values)) { if (form.elements[k]) form.elements[k].value = v; }
+}
+
+function collect() {
+  const data = {};
+  for (const el of form.elements) {
+    if (!el.name || el.value === "") continue;
+    data[el.name] = NUMERIC.has(el.name) ? Number(el.value) : el.value;
+  }
+  return data;
+}
+
+const result = document.getElementById("result");
+const statusEl = document.getElementById("status");
+
+function showPrediction(r) {
+  const pct = Math.round(r.surgery_probability * 100);
+  const thr = Math.round(r.threshold * 100);
+  const isSurgery = r.prediction === "surgery";
+  result.innerHTML = `
+    <h2>Result</h2>
+    <div class="verdict ${r.prediction}">
+      <div class="label">${isSurgery ? "Surgery likely" : "Conservative treatment"}</div>
+    </div>
+    <div>Probability of surgery: <b>${pct}%</b></div>
+    <div class="bar" title="black = probability, red line = decision threshold">
+      <div class="fill" style="width:${pct}%"></div>
+      <div class="mark" style="left:calc(${thr}% - 1px)"></div>
+    </div>
+    <div class="hint">Red line = decision threshold (${thr}%). At or above it, the model says surgery.</div>
+    <table>
+      <tr><td>Fields left empty (filled by the model)</td><td>${r.fields_missing} of 34</td></tr>
+      <tr><td>Model</td><td>${r.model}</td></tr>
+    </table>
+    <p class="note">${r.note}</p>`;
+}
+
+function showErrors(detail) {
+  const items = (Array.isArray(detail) ? detail : [{msg: String(detail), loc: []}]).map(e => {
+    const field = e.loc && e.loc[e.loc.length - 1];
+    if (field && form.elements[field]) form.elements[field].classList.add("bad");
+    const name = LABELS[field] || field || "Input";
+    return `<li><b>${name}</b>: ${e.msg}${e.input !== undefined ? ` (you entered ${JSON.stringify(e.input)})` : ""}</li>`;
+  }).join("");
+  result.innerHTML = `<h2>Result</h2><div class="error"><b>The API rejected this input (HTTP 422).</b>
+    Nothing was predicted. Fix the highlighted fields:<ul>${items}</ul></div>`;
+}
+
+form.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  clearMarks();
+  statusEl.textContent = "Predicting… (the free server may need up to a minute to wake up)";
+  document.getElementById("submit").disabled = true;
+  try {
+    const resp = await fetch("/predict", {method: "POST", headers: {"Content-Type": "application/json"},
+                                          body: JSON.stringify(collect())});
+    const body = await resp.json();
+    if (resp.ok) showPrediction(body); else showErrors(body.detail);
+    statusEl.textContent = "";
+  } catch (err) {
+    statusEl.textContent = "Could not reach the server: " + err.message;
+  } finally {
+    document.getElementById("submit").disabled = false;
+  }
+});
+
+document.querySelectorAll("[data-example]").forEach(b =>
+  b.addEventListener("click", () => fill(EXAMPLES[b.dataset.example])));
+document.getElementById("clear").addEventListener("click", () => { form.reset(); clearMarks(); });
+</script>
+</body>
+</html>

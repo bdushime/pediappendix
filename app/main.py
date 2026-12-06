@@ -1,20 +1,24 @@
 """PediAppendix API.
 
-Start:  uvicorn app.main:app --reload      then open http://127.0.0.1:8000/docs
+Start:  python -m uvicorn app.main:app --reload
+        then open http://127.0.0.1:8000 (web form) or http://127.0.0.1:8000/docs (API docs)
 
 The model is loaded ONCE when the server starts (lifespan), not on every request.
 Every field is optional because in real life some tests are not done; the pipeline's
 imputer fills what is missing. Values outside medical ranges are rejected with HTTP 422.
 """
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Literal, Optional
 
 import joblib
 import pandas as pd
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 MODEL_PATH = "models/final_model.joblib"
+PAGE = Path(__file__).parent / "static" / "index.html"   # the web form for testers
 state = {}  # holds the loaded model while the server runs
 
 YesNo = Optional[Literal["yes", "no"]]
@@ -84,9 +88,16 @@ class Prediction(BaseModel):
     note: str
 
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
+def web_form():
+    """A simple web page: a form that sends the child's data to /predict and shows the answer."""
+    return FileResponse(PAGE)
+
+
+@app.get("/api")
 def home():
-    return {"message": "PediAppendix API. POST a child's admission data to /predict. Docs: /docs"}
+    return {"message": "PediAppendix API. POST a child's admission data to /predict. "
+                       "Web form: /  Docs: /docs"}
 
 
 @app.get("/health")

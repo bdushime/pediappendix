@@ -2,8 +2,8 @@
 
 **Student:** Dushime Beni Egide · **ID:** begide · **Course:** 04-638 A Programming for Data Analytics
 
-**Deployed API:** https://pediappendix.onrender.com · interactive docs: https://pediappendix.onrender.com/docs · code: https://github.com/bdushime/pediappendix
-*(Free hosting: after 15 minutes without visitors the service sleeps, so the first request can take about 50 seconds.)*
+**Deployed app (web form for testers):** https://pediappendix.onrender.com · API docs: https://pediappendix.onrender.com/docs · code: https://github.com/bdushime/pediappendix
+
 
 ## Outside help and sources
 
@@ -62,7 +62,7 @@ All commands are run from the project folder.
 | Train, tune, test once and save | `python run.py` | Prints the CV table, test scores, **confusion matrices** (model and Alvarado rule) and bootstrap intervals; saves `models/final_model.joblib` (pipeline + metadata), `data/processed/cv_results.csv`, `test_results.csv`, `bootstrap_ci.csv` (≈ 50 seconds) |
 | EDA and other notebooks | `jupyter notebook notebooks/` then open `2_eda.ipynb` → *Run All* | Charts with written interpretations. Run `1_data_preparation.ipynb` first (it creates `data/clean/train_unfilled.csv` and `test_unfilled.csv`); notebooks 3–5 then reproduce the `run.py` results |
 | Start the API | `python -m uvicorn app.main:app --reload` | http://127.0.0.1:8000 – interactive docs at http://127.0.0.1:8000/docs |
-| Run the tests | `python -m pytest -v` | 13 tests (saved output: `docs/pytest_output.txt`) |
+| Run the tests | `python -m pytest -v` | 14 tests (saved output: `docs/pytest_output.txt`) |
 
 `run.py` must be run before the API or the tests, because both load `models/final_model.joblib`.
 
@@ -70,11 +70,12 @@ All commands are run from the project folder.
 
 ## 4. API usage
 
-**Live version:** https://pediappendix.onrender.com (Render, free plan). Open https://pediappendix.onrender.com/docs, choose **POST /predict → Try it out**, paste one of the JSON files from `docs/api_examples/` and press **Execute**. The hosted model is trained on the server by `python run.py` during the build (`render.yaml`), so it is the same pipeline with the same scores.
+**Live version:** https://pediappendix.onrender.com (Render, free plan). The easiest way to test is the **web form** at https://pediappendix.onrender.com: click an example (*Likely surgery*, *Likely conservative*, *Only a few values*, *Invalid input*) or type values, then press **Predict**; the result shows the decision, the surgery probability against the 0.55 threshold, and any validation errors highlighted on the form. The form only calls `/predict`, so it uses the same validation and model. For the raw API, open https://pediappendix.onrender.com/docs, choose **POST /predict → Try it out**, paste one of the JSON files from `docs/api_examples/` and press **Execute**. The hosted model is trained on the server by `python run.py` during the build (`render.yaml`), so it is the same pipeline with the same scores.
 
 | Endpoint | Method | Returns |
 |---|---|---|
-| `/` | GET | Short description of the API |
+| `/` | GET | Web form for testers (`app/static/index.html`); sends the form to `/predict` and shows the result |
+| `/api` | GET | Short description of the API |
 | `/health` | GET | `status: ok`, model name, version and training date (HTTP 503 if the model is not loaded) |
 | `/model-info` | GET | *(extension)* Full model metadata: threshold, best parameters, CV and test scores, feature list |
 | `/predict` | POST | `prediction` (surgery / conservative), `surgery_probability`, `threshold`, number of missing fields, model version |
@@ -151,7 +152,8 @@ FinalProject_begide/
 │   └── pipeline.py                      runs everything in order and saves the model
 ├── models/final_model.joblib            saved pipeline + metadata (created by run.py)
 ├── app/main.py                          FastAPI application
-├── tests/test_pipeline.py               13 pytest tests
+├── app/static/index.html                web form served at /
+├── tests/test_pipeline.py               14 pytest tests
 ├── docs/                                API requests/responses, pytest output
 ├── run.py                               one command: train, tune, test once, save
 └── requirements.txt
@@ -289,7 +291,12 @@ Every `/predict` response also names the model version that produced it (`"model
 
 ## 8. AI Use Statement
 
-- **Notebooks 1–5:** i used claude to test and structure my codes  and also explanations with anogies , also comment my codes
+- **Notebooks 1–5 , src , tests:** i used claude to test and structure my codes  and also explanations with anogies , also comment my codes
 - **EDA interpretations :**  Claude reviewed my interpretations   for factual accuracy against the outputs and consistency with the final model, and I applied its corrections where it corrected me
-- **This README:** helped me with structuring the readme and class diagram
+- **This README:** helped me with structuring the readme and class diagram and also commenting and vocabulary and structuring tables.
+
+- **Overall:** I used it reviewing, debugging and structurring also and learanig as it explained to me each decision and the consequences to my project
+
+
+
 
