@@ -101,6 +101,9 @@ class PediAppendixProject:
 
         print(f"\nBest model: {best_name} | threshold: {threshold}")
         print(test_table.round(3))
+        for label, pred in [(best_name, test_pred), ("Alvarado rule", alv_pred)]:
+            print(f"\nConfusion matrix, {label} (test set, {len(y_test)} children):")
+            print(self.evaluator.confusion_table(y_test, pred))
         print(ci.round(3))
         success = (test_table.loc[best_name, "f1"] > test_table.loc["Alvarado rule", "f1"]
                    and test_table.loc[best_name, "recall"] >= 0.80)

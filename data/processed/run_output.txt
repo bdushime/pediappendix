@@ -22,6 +22,16 @@ Best model: Logistic Regression | threshold: 0.55
                         f1  recall  precision  accuracy  roc_auc
 Logistic Regression  0.759   0.733      0.786     0.822    0.892
 Alvarado rule        0.595   0.600      0.590     0.688    0.694
+
+Confusion matrix, Logistic Regression (test set, 157 children):
+                     predicted conservative  predicted surgery
+actual conservative                      85                 12
+actual surgery                           16                 44
+
+Confusion matrix, Alvarado rule (test set, 157 children):
+                     predicted conservative  predicted surgery
+actual conservative                      72                 25
+actual surgery                           24                 36
                        lower_95  upper_95
 model_f1                  0.667     0.842
 model_recall              0.625     0.844

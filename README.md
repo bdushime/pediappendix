@@ -2,10 +2,13 @@
 
 **Student:** Dushime Beni Egide · **ID:** begide · **Course:** 04-638 A Programming for Data Analytics
 
+**Deployed API:** https://pediappendix.onrender.com · interactive docs: https://pediappendix.onrender.com/docs · code: https://github.com/bdushime/pediappendix
+*(Free hosting: after 15 minutes without visitors the service sleeps, so the first request can take about 50 seconds.)*
+
 ## Outside help and sources
 
 - **People / forums:** None.
-- **AI tool:** Claude (Anthropic), used as allowed by the instructor – details in section 8 (AI Use Statement).
+- **AI tool:** Claude.
 - **Dataset:** Marcinkevics, R., et al. (2023). *Regensburg Pediatric Appendicitis Dataset* (v1.01). Zenodo. https://doi.org/10.5281/zenodo.7669442 – via UCI Machine Learning Repository #938.
 - **Documentation:** scikit-learn user guide (Pipeline, ColumnTransformer, GridSearchCV, SimpleImputer), FastAPI and Pydantic documentation, pytest documentation.
 - **Course materials:** 04-638 A lecture notes and the final-project brief.
@@ -56,9 +59,9 @@ All commands are run from the project folder.
 
 | Task | Command | Produces |
 |---|---|---|
-| Train, tune, test once and save | `python run.py` | `models/final_model.joblib` (pipeline + metadata), `data/processed/cv_results.csv`, `test_results.csv`, `bootstrap_ci.csv` (≈ 50 seconds) |
-| EDA and other notebooks | `jupyter notebook notebooks/` then open `2_eda.ipynb` → *Run All* | Charts with written interpretations. Run `1_data_preparation.ipynb` first (it creates `data/clean/`) |
-| Start the API | `uvicorn app.main:app --reload` | http://127.0.0.1:8000 – interactive docs at http://127.0.0.1:8000/docs |
+| Train, tune, test once and save | `python run.py` | Prints the CV table, test scores, **confusion matrices** (model and Alvarado rule) and bootstrap intervals; saves `models/final_model.joblib` (pipeline + metadata), `data/processed/cv_results.csv`, `test_results.csv`, `bootstrap_ci.csv` (≈ 50 seconds) |
+| EDA and other notebooks | `jupyter notebook notebooks/` then open `2_eda.ipynb` → *Run All* | Charts with written interpretations. Run `1_data_preparation.ipynb` first (it creates `data/clean/train_unfilled.csv` and `test_unfilled.csv`); notebooks 3–5 then reproduce the `run.py` results |
+| Start the API | `python -m uvicorn app.main:app --reload` | http://127.0.0.1:8000 – interactive docs at http://127.0.0.1:8000/docs |
 | Run the tests | `python -m pytest -v` | 13 tests (saved output: `docs/pytest_output.txt`) |
 
 `run.py` must be run before the API or the tests, because both load `models/final_model.joblib`.
@@ -66,6 +69,8 @@ All commands are run from the project folder.
 ---
 
 ## 4. API usage
+
+**Live version:** https://pediappendix.onrender.com (Render, free plan). Open https://pediappendix.onrender.com/docs, choose **POST /predict → Try it out**, paste one of the JSON files from `docs/api_examples/` and press **Execute**. The hosted model is trained on the server by `python run.py` during the build (`render.yaml`), so it is the same pipeline with the same scores.
 
 | Endpoint | Method | Returns |
 |---|---|---|
@@ -121,7 +126,7 @@ The model is loaded **once** when the server starts, not on each request.
  {"type":"literal_error","loc":["body","Nausea"],"msg":"Input should be 'yes' or 'no'","input":"maybe"}]}
 ```
 
-Example with curl:
+Example with curl (replace `http://127.0.0.1:8000` with `https://pediappendix.onrender.com` to use the live version):
 ```bash
 curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" --data @docs/api_examples/1_likely_surgery.json
 ```
@@ -134,7 +139,7 @@ curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -
 FinalProject_begide/
 ├── data/
 │   ├── raw/pediatric_appendicitis.csv   original data (never modified)
-│   ├── clean/                           files written by notebook 1 (used by notebooks 2–5)
+│   ├── clean/                           cleaned but UNFILLED train/test sets from notebook 1 (used by notebooks 2–5)
 │   └── processed/                       results written by run.py (CV, test, bootstrap, run log)
 ├── notebooks/                           1 data preparation · 2 EDA · 3 models · 4 evaluation · 5 interpretation
 ├── src/
@@ -200,13 +205,13 @@ Why it is maintainable: each class has one job and can be tested alone (the test
 | Impossible values | Temperature 26.9 °C; 2 BMIs < 10; 3 children < 1 year but > 100 cm; RBC 14, hemoglobin 36, RDW up to 86.9 (11 values) | Set to missing, then impute | Measurement or typing errors | Keep (distorts the model) or drop the rows |
 | Text categories | yes/no, urine `no/+/++/+++`, peritonitis `no/local/generalized`, stool | yes/no → 1/0; ordered levels → 0–3; stool → two 0/1 columns | Keep the natural order where it exists | Label-encode stool (invents an order) |
 
-**Leakage risk prevented by the pipeline.** In the first notebook version the medians were computed once on the whole training set before cross-validation, so each validation fold had already influenced the values used to fill it. Now `SimpleImputer` (and `StandardScaler`) are steps inside the Pipeline, so `GridSearchCV` re-learns them on the 4 training folds only. The test set never influences any fitted value.
+**Leakage risk prevented by the pipeline.** In the first notebook version the medians were computed once on the whole training set before cross-validation, so each validation fold had already influenced the values used to fill it. Now notebook 1 saves the data unfilled (`data/clean/train_unfilled.csv`, `test_unfilled.csv`), and in both the notebooks and `run.py`, `SimpleImputer` (and `StandardScaler`) are steps inside the Pipeline, so `GridSearchCV` re-learns them on the 4 training folds only. Notebooks 3–5 therefore show exactly the same numbers as `run.py`, this README and the report. The test set never influences any fitted value.
 
 ---
 
 ## 6. Results summary
 
-All numbers come from `python run.py` (see `data/processed/run_output.txt`).
+All numbers come from `python run.py` (see `data/processed/run_output.txt`). Notebooks 3–5 use the same unfilled data with the imputer inside the pipeline, so they show exactly the same numbers.
 
 **Setup.** 80/20 stratified split (`random_state=42`): 624 training / 157 test children. Every model is tuned with `GridSearchCV` (5-fold stratified CV, scored by surgery F1) on the training set only.
 
@@ -227,7 +232,7 @@ All numbers come from `python run.py` (see `data/processed/run_output.txt`).
 | Random Forest | 0.803 ± 0.024 | 0.760 ± 0.031 | 0.904 ± 0.014 |
 | Decision Tree | 0.758 ± 0.043 | 0.714 ± 0.055 | 0.824 ± 0.047 |
 | kNN | 0.700 ± 0.034 | 0.643 ± 0.032 | 0.829 ± 0.030 |
-| Alvarado ≥ 7 rule (baseline) | 0.587 | 0.597 | 0.731 |
+| Alvarado ≥ 7 rule (baseline, whole training set, notebook 3) | 0.587 | 0.597 | 0.682 |
 
 **Chosen model: Logistic Regression.** The selection rule mirrors the success criterion: *highest CV F1 among models with CV recall ≥ 80%*. Only Logistic Regression reaches 80% recall in CV. Random Forest's F1 is 0.005 higher, which is far smaller than the fold-to-fold spread (± 0.02–0.04), while its recall is 6 points lower – and a missed surgery is the costly error. Logistic Regression is also easier to explain to clinicians. The decision threshold (**0.55**) was chosen from out-of-fold training predictions: the best F1 among thresholds with recall ≥ 80%.
 
@@ -241,8 +246,8 @@ All numbers come from `python run.py` (see `data/processed/run_output.txt`).
 95% bootstrap intervals (2000 resamples of the test set): model F1 0.667–0.842 · recall 0.625–0.844 · F1 gain over Alvarado **+0.060 to +0.273**.
 
 **Success criterion: partly met.**
-- ✅ F1 above the Alvarado rule (0.759 vs 0.595); the whole confidence interval of the gain is above zero.
-- ❌ Recall 0.733 < 0.80: the model caught 44 of the 60 surgery children and missed 16. The 80% target lies inside the 95% interval, so the test set is too small to say whether the true recall is above or below 80%. The threshold was **not** changed after seeing the test result, because that would make the test result optimistic.
+-  F1 above the Alvarado rule (0.759 vs 0.595); the whole confidence interval of the gain is above zero.
+-  Recall 0.733 < 0.80: the model caught 44 of the 60 surgery children and missed 16 (confusion matrix printed by `run.py`: 85 correct conservative, 12 false alarms, 16 missed surgeries, 44 caught surgeries). The 80% target lies inside the 95% interval, so the test set is too small to say whether the true recall is above or below 80%. The threshold was **not** changed after seeing the test result, because that would make the test result optimistic.
 
 Most important features (permutation importance and coefficients, notebook 5): **Peritonitis**, **Appendix_Diameter**, **CRP**.
 
@@ -268,7 +273,7 @@ How to run it:
 
 ```bash
 python run.py                      # trains and saves model + metadata
-uvicorn app.main:app --reload      # start the API
+python -m uvicorn app.main:app --reload      # start the API
 curl http://127.0.0.1:8000/health      # status + model name, version, training date
 curl http://127.0.0.1:8000/model-info  # full metadata
 ```
@@ -284,12 +289,7 @@ Every `/predict` response also names the model version that produced it (`"model
 
 ## 8. AI Use Statement
 
-*(Student: check and adjust this to match exactly what you did.)*
+- **Notebooks 1–5:** i used claude to test and structure my codes  and also explanations with anogies , also comment my codes
+- **EDA interpretations :**  Claude reviewed my interpretations   for factual accuracy against the outputs and consistency with the final model, and I applied its corrections where it corrected me
+- **This README:** helped me with structuring the readme and class diagram
 
-I used Claude (Anthropic), as allowed by the course instructor, on the condition that I understand all submitted work.
-
-- **Notebooks 1–5:** the code was generated with Claude (already declared to the instructor). I ran it, checked the outputs and use them in this project.
-- **EDA interpretations (notebook 2):** written by me; Claude reviewed them for factual accuracy against the outputs and consistency with the final model, and I applied its corrections.
-- **`src/`, `run.py`, `app/main.py`, `tests/`:** generated with Claude and explained to me line by line; I ran them and checked the results. Claude also identified the imputation leakage in the notebook pipeline and the model-selection rule.
-- **This README:** drafted with Claude from my proposal and my own results; I reviewed and edited it.
-- All numbers come from my own runs of the code.

@@ -1,8 +1,8 @@
 """Evaluator: scores, threshold choice, the Alvarado baseline and bootstrap intervals."""
 import numpy as np
 import pandas as pd
-from sklearn.metrics import (accuracy_score, f1_score, precision_score, recall_score,
-                             roc_auc_score)
+from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score, precision_score,
+                             recall_score, roc_auc_score)
 
 
 class Evaluator:
@@ -17,6 +17,13 @@ class Evaluator:
                 "precision": precision_score(y_true, y_pred, zero_division=0),
                 "accuracy": accuracy_score(y_true, y_pred),
                 "roc_auc": roc_auc_score(y_true, y_score)}
+
+    @staticmethod
+    def confusion_table(y_true, y_pred):
+        """2x2 table of counts: rows = what really happened, columns = what was predicted."""
+        cm = confusion_matrix(y_true, y_pred, labels=[0, 1])
+        return pd.DataFrame(cm, index=["actual conservative", "actual surgery"],
+                            columns=["predicted conservative", "predicted surgery"])
 
     @staticmethod
     def alvarado_rule(X, cutoff=7):
