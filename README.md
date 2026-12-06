@@ -304,7 +304,7 @@ Every `/predict` response also names the model version that produced it (`"model
 
 - **Notebooks 1–5 , src , tests:** i used claude to test and structure my codes  and also explanations with anogies , also comment my codes
 - **EDA interpretations :**  Claude reviewed my interpretations   for factual accuracy against the outputs and consistency with the final model, and I applied its corrections where it corrected me
-- **This README:** helped me with structuring the readme and report and class diagram and also commenting and vocabulary and structuring tables and some references.
+- **This README:** corrected me with structuring the readme class diagram and also commenting and vocabulary and structuring tables and some references.
 
 - **Styling index.html:** helped me style index.html so the people testing it can test easily on a ui
 - **Overall:** I used it reviewing, debugging and structurring also and learanig as it explained to me each decision and the consequences to my project
