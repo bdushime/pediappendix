@@ -1,0 +1,6 @@
+{"Age": 8.2, "Sex": "female", "Height": 128, "Weight": 26, "BMI": 15.9, "Body_Temperature": 37.0,
+ "Alvarado_Score": 3, "Paedriatic_Appendicitis_Score": 2, "Appendix_on_US": "no",
+ "Migratory_Pain": "no", "Lower_Right_Abd_Pain": "yes", "Contralateral_Rebound_Tenderness": "no",
+ "Coughing_Pain": "no", "Nausea": "no", "Loss_of_Appetite": "no", "WBC_Count": 7.1,
+ "Neutrophil_Percentage": 55, "Neutrophilia": "no", "CRP": 2, "Peritonitis": "no", "Free_Fluids": "no",
+ "Stool": "constipation", "US_Performed": "yes", "Ketones_in_Urine": "no"}

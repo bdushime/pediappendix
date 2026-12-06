@@ -1,0 +1,30 @@
+Rows: 782 | complete rows: 0 | duplicates: 0
+Missing cells: 14008 | out of range: 8 | unknown category: 0 | inconsistent: 3
+Most-missing columns: [('Abscess_Location', 769), ('Gynecological_Findings', 756), ('Conglomerate_of_Bowel_Loops', 739), ('Segmented_Neutrophils', 728), ('Ileus', 722)]
+  line 205: RBC_Count -> out_of_range
+  line 223: Body_Temperature -> out_of_range
+  line 238: BMI -> out_of_range
+  line 407: Age -> inconsistent
+  line 543: RDW -> out_of_range
+  line 551: BMI -> out_of_range
+  line 559: RDW -> out_of_range
+  line 566: Hemoglobin -> out_of_range
+  line 588: RDW -> out_of_range
+  line 640: Age -> inconsistent
+  line 658: Age -> inconsistent
+Train: 624 children | Test: 157 children
+Logistic Regression  CV F1=0.798±0.043 recall=0.824±0.028 ROC-AUC=0.912±0.030 {'model__C': 0.1, 'model__class_weight': 'balanced'}
+kNN                  CV F1=0.700±0.034 recall=0.643±0.032 ROC-AUC=0.829±0.030 {'model__n_neighbors': 5, 'model__weights': 'uniform'}
+Decision Tree        CV F1=0.758±0.043 recall=0.714±0.055 ROC-AUC=0.824±0.047 {'model__class_weight': None, 'model__max_depth': 5, 'model__min_samples_leaf': 1}
+Random Forest        CV F1=0.803±0.024 recall=0.760±0.031 ROC-AUC=0.904±0.014 {'model__class_weight': None, 'model__max_depth': None, 'model__min_samples_leaf': 1}
+
+Best model: Logistic Regression | threshold: 0.55
+                        f1  recall  precision  accuracy  roc_auc
+Logistic Regression  0.759   0.733      0.786     0.822    0.892
+Alvarado rule        0.595   0.600      0.590     0.688    0.694
+                       lower_95  upper_95
+model_f1                  0.667     0.842
+model_recall              0.625     0.844
+f1_gain_over_alvarado     0.060     0.273
+Success criterion met: False
+Saved to models/final_model.joblib

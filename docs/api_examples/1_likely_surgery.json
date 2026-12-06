@@ -1,0 +1,6 @@
+{"Age": 10.5, "Sex": "male", "Height": 142, "Weight": 35, "BMI": 17.4, "Body_Temperature": 38.6,
+ "Alvarado_Score": 9, "Paedriatic_Appendicitis_Score": 8, "Appendix_on_US": "yes", "Appendix_Diameter": 10.5,
+ "Migratory_Pain": "yes", "Lower_Right_Abd_Pain": "yes", "Contralateral_Rebound_Tenderness": "yes",
+ "Coughing_Pain": "yes", "Nausea": "yes", "Loss_of_Appetite": "yes", "WBC_Count": 18.2,
+ "Neutrophil_Percentage": 86, "Neutrophilia": "yes", "CRP": 95, "Peritonitis": "local", "Free_Fluids": "yes",
+ "Stool": "normal", "US_Performed": "yes"}
