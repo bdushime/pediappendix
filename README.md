@@ -70,7 +70,16 @@ All commands are run from the project folder.
 
 ## 4. API usage
 
-**Live version:** https://pediappendix.onrender.com (Render, free plan). The easiest way to test is the **web form** at https://pediappendix.onrender.com: click an example (*Likely surgery*, *Likely conservative*, *Only a few values*, *Invalid input*) or type values, then press **Predict**; the result shows the decision, the surgery probability against the 0.55 threshold, and any validation errors highlighted on the form. The form only calls `/predict`, so it uses the same validation and model. For the raw API, open https://pediappendix.onrender.com/docs, choose **POST /predict → Try it out**, paste one of the JSON files from `docs/api_examples/` and press **Execute**. The hosted model is trained on the server by `python run.py` during the build (`render.yaml`), so it is the same pipeline with the same scores.
+**Live version:** https://pediappendix.onrender.com (Render, free plan; after 15 idle minutes the first request can take about 50 seconds). The hosted model is trained on the server by `python run.py` during the build (`render.yaml`), so it is the same pipeline with the same scores.
+
+**Four ways to test**. They all use the same `/predict` endpoint, validation and model:
+
+| Way | How | Typing needed |
+|---|---|---|
+| **Web form** | Open https://pediappendix.onrender.com, click an example (*Likely surgery*, *Likely conservative*, *Only a few values*, *Invalid input*), then **Predict**. The result shows the decision, the surgery probability against the 0.55 threshold, and validation errors highlighted on the form | None (examples fill the form; any field can stay "unknown") |
+| **Interactive docs** | https://pediappendix.onrender.com/docs, then **POST /predict → Try it out**, paste a file from `docs/api_examples/`, then **Execute** | Paste once |
+| **curl** | See the example below; it reads the saved JSON files | None |
+| **Automated tests** | `python -m pytest -v` (local) | None (14 tests) |
 
 | Endpoint | Method | Returns |
 |---|---|---|
@@ -127,9 +136,11 @@ The model is loaded **once** when the server starts, not on each request.
  {"type":"literal_error","loc":["body","Nausea"],"msg":"Input should be 'yes' or 'no'","input":"maybe"}]}
 ```
 
-Example with curl (replace `http://127.0.0.1:8000` with `https://pediappendix.onrender.com` to use the live version):
+Example with curl against the live version, run from the project folder (on Windows PowerShell type `curl.exe`, because plain `curl` is a different command there; for a local server use `http://127.0.0.1:8000` instead):
 ```bash
-curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" --data @docs/api_examples/1_likely_surgery.json
+curl.exe https://pediappendix.onrender.com/health
+curl.exe -X POST https://pediappendix.onrender.com/predict -H "Content-Type: application/json" -d "@docs/api_examples/1_likely_surgery.json"
+curl.exe -i -X POST https://pediappendix.onrender.com/predict -H "Content-Type: application/json" -d "@docs/api_examples/4_invalid.json"   # expect HTTP 422
 ```
 
 ---
@@ -293,7 +304,7 @@ Every `/predict` response also names the model version that produced it (`"model
 
 - **Notebooks 1–5 , src , tests:** i used claude to test and structure my codes  and also explanations with anogies , also comment my codes
 - **EDA interpretations :**  Claude reviewed my interpretations   for factual accuracy against the outputs and consistency with the final model, and I applied its corrections where it corrected me
-- **This README:** helped me with structuring the readme and class diagram and also commenting and vocabulary and structuring tables.
+- **This README:** helped me with structuring the readme and report and class diagram and also commenting and vocabulary and structuring tables.
 
 - **Styling index.html:** helped me style index.html so the people testing it can test easily on a ui
 - **Overall:** I used it reviewing, debugging and structurring also and learanig as it explained to me each decision and the consequences to my project
